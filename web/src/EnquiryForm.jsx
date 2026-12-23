@@ -7,21 +7,35 @@ export default function EnquiryForm() {
   const [form, setForm] = useState(empty);
   const [submissionId, setSubmissionId] = useState(() => crypto.randomUUID());
   const [status, setStatus] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
 
-  async function submit(e) {
-    e.preventDefault();
-    setStatus('Sending...');
-    try {
-      await api('/leads', { method: 'POST', body: { ...form, submission_id: submissionId } });
-      setStatus('Thanks! We will be in touch.');
-      setForm(empty);
-      setSubmissionId(crypto.randomUUID());
-    } catch (err) {
-      setStatus(err.message);
-    }
+
+async function submit(e) {
+  e.preventDefault();
+
+  if (isSubmitting) return;
+
+  setIsSubmitting(true);
+  setStatus('Sending...');
+
+  try {
+    await api('/leads', {
+      method: 'POST',
+      body: { ...form, submission_id: submissionId },
+    });
+
+    setStatus('Thanks! We will be in touch.');
+    setForm(empty);
+    setSubmissionId(crypto.randomUUID());
+  } catch (err) {
+    setStatus(err.message);
+  } finally {
+    setIsSubmitting(false);
   }
+}
+
 
   return (
     <section>
@@ -36,7 +50,9 @@ export default function EnquiryForm() {
           <option value="accounts">Billing question</option>
         </select>
         <textarea placeholder="How can we help?" value={form.message} onChange={update('message')} />
-        <button type="submit">Send</button>
+        <button type="submit" disabled={isSubmitting}>
+  {isSubmitting ? 'Sending...' : 'Send'}
+</button>
       </form>
       {status && <p>{status}</p>}
     </section>
